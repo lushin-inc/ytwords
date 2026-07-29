@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YouTube Transcript</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Transcript">
+<meta name="theme-color" content="#21245C">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stable:#21245C; --fresh:#00ADED; --energetic:#0045C2;
+  --passionate:#E34554; --fireball:#F05A28; --limitless:#FAB040;
+  --gray:#EDEDED; --body:#333333; --subtle:#666666;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Poppins',Arial,sans-serif;
+  color:var(--body); background:#fff;
+  font-weight:400; line-height:1.5;
+  padding:28px 20px calc(40px + env(safe-area-inset-bottom));
+  max-width:860px; margin:0 auto;
+}
+h1{
+  font-size:17px; font-weight:500; color:var(--stable);
+  margin:0 0 22px; letter-spacing:.01em;
+}
+label.fieldlabel{
+  display:block; font-size:12px; font-weight:500; color:var(--subtle);
+  margin:0 0 8px; letter-spacing:.03em; text-transform:uppercase;
+}
+input[type=url],input[type=text]{
+  width:100%; font-family:inherit; font-size:16px; font-weight:400;
+  color:var(--stable); background:#fff;
+  border:2px solid var(--gray); border-radius:14px;
+  padding:16px 18px; outline:none; -webkit-appearance:none;
+}
+input[type=url]:focus,input[type=text]:focus{border-color:var(--fresh)}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:9px;
+  font-family:inherit; font-size:16px; font-weight:500;
+  border:none; border-radius:999px; cursor:pointer;
+  padding:17px 30px; width:100%; margin-top:12px;
+  color:#fff; background:linear-gradient(120deg,var(--stable),var(--fresh));
+  box-shadow:0 8px 22px -8px rgba(0,173,237,.55);
+  transition:transform .12s ease, opacity .12s ease;
+}
+.btn:active{transform:scale(.985)}
+.btn[disabled]{opacity:.5; cursor:default}
+.btn svg{width:19px;height:19px;flex:none}
+.btn.ghost{
+  background:#fff; color:var(--stable); border:2px solid var(--gray);
+  box-shadow:none; width:auto; padding:12px 22px; font-size:14px; margin:0;
+}
+.btn.ghost:hover{border-color:var(--fresh); color:var(--energetic)}
+.btn.ghost svg{width:17px;height:17px}
+
+.opts{display:flex; flex-wrap:wrap; gap:26px; margin:26px 0 4px}
+.opt{flex:1 1 190px; min-width:0}
+.seg{display:flex; background:var(--gray); border-radius:12px; padding:4px; gap:4px}
+.seg button{
+  flex:1; font-family:inherit; font-size:13.5px; font-weight:500;
+  border:none; background:transparent; color:var(--subtle);
+  padding:11px 6px; border-radius:9px; cursor:pointer; white-space:nowrap;
+}
+.seg button[aria-pressed=true]{background:#fff; color:var(--stable); box-shadow:0 1px 4px rgba(33,36,92,.14)}
+
+#status{margin:22px 0 0; font-size:14.5px; color:var(--subtle); min-height:22px}
+#status.err{color:var(--passionate); font-weight:500}
+#status .spin{
+  display:inline-block; width:13px; height:13px; margin-right:8px;
+  border:2px solid var(--gray); border-top-color:var(--fresh);
+  border-radius:50%; animation:sp .7s linear infinite; vertical-align:-2px;
+}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+#result{display:none; margin-top:30px}
+.vidtitle{font-size:16px; font-weight:500; color:var(--stable); margin:0 0 4px}
+.vidmeta{font-size:13px; color:var(--subtle); margin:0 0 18px}
+.actions{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px}
+#tracksel{display:none; margin-bottom:18px}
+select{
+  font-family:inherit; font-size:15px; color:var(--stable); background:#fff;
+  border:2px solid var(--gray); border-radius:12px; padding:13px 14px; width:100%;
+  -webkit-appearance:none; outline:none;
+}
+#out{
+  background:#fafbfc; border:1px solid var(--gray); border-radius:16px;
+  padding:20px; max-height:58vh; overflow:auto;
+  font-size:14.5px; line-height:1.72; white-space:pre-wrap; word-wrap:break-word;
+  -webkit-overflow-scrolling:touch;
+}
+#out a{color:var(--fresh); font-weight:500; text-decoration:none}
+#out a:hover{text-decoration:underline}
+
+details.card{
+  margin-top:34px; background:#f4fbff; border:1px solid #cfeeff;
+  border-left:4px solid var(--fresh); border-radius:14px; padding:0;
+}
+details.card>summary{
+  list-style:none; cursor:pointer; padding:18px 20px;
+  font-size:14.5px; font-weight:500; color:var(--stable);
+  display:flex; align-items:center; gap:11px;
+}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary svg{width:15px;height:15px;flex:none;transition:transform .18s ease;color:var(--fresh)}
+details.card[open]>summary svg{transform:rotate(90deg)}
+.cardbody{padding:0 20px 22px; font-size:14.5px}
+.cardbody ol{margin:0 0 18px; padding-left:22px}
+.cardbody li{margin-bottom:10px}
+.cardbody p{margin:0 0 14px}
+.cardbody code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:13px;
+  background:#fff; border:1px solid #cfeeff; border-radius:6px; padding:2px 6px;
+  color:var(--energetic); word-break:break-all;
+}
+.cardbody a{color:var(--energetic); font-weight:500}
+.saverow{display:flex; gap:10px; align-items:center; margin-top:14px}
+.saverow input{flex:1}
+.saved{font-size:13px; color:var(--energetic); font-weight:500; margin-top:10px; display:none}
+@media(max-width:520px){
+  .opts{gap:20px}
+  .opt{flex:1 1 100%}
+  .btn.ghost{flex:1}
+}
+</style>
+</head>
+<body>
+
+<h1>YouTube Transcript</h1>
+
+<label class="fieldlabel" for="url">Video link</label>
+<input type="url" id="url" inputmode="url" autocomplete="off" autocapitalize="off"
+       spellcheck="false" placeholder="https://www.youtube.com/watch?v=...">
+
+<button class="btn" id="go">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+  Get transcript
+</button>
+
+<div class="opts">
+  <div class="opt">
+    <label class="fieldlabel">Timestamp every</label>
+    <div class="seg" id="segWindow">
+      <button data-v="15">15s</button>
+      <button data-v="30" aria-pressed="true">30s</button>
+      <button data-v="60">60s</button>
+      <button data-v="0">None</button>
+    </div>
+  </div>
+  <div class="opt">
+    <label class="fieldlabel">Clock format</label>
+    <div class="seg" id="segClock">
+      <button data-v="auto" aria-pressed="true">Auto</button>
+      <button data-v="ms">MM:SS</button>
+      <button data-v="hms">HH:MM:SS</button>
+    </div>
+  </div>
+</div>
+
+<p id="status"></p>
+
+<div id="result">
+  <p class="vidtitle" id="vtitle"></p>
+  <p class="vidmeta" id="vmeta"></p>
+  <div id="tracksel"><select id="tracks"></select></div>
+  <div class="actions">
+    <button class="btn ghost" id="copy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      Copy all
+    </button>
+    <button class="btn ghost" id="dl">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      Download .txt
+    </button>
+  </div>
+  <div id="out"></div>
+</div>
+
+<details class="card" id="setup">
+  <summary>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    Set up your relay — do this once, it is what makes the tool work
+  </summary>
+  <div class="cardbody">
+    <p>YouTube blocks browsers from reading transcript data directly from another website. A relay is a tiny free script that sits in the middle and does the fetch for you. Yours takes about three minutes to create and then never needs touching.</p>
+    <ol>
+      <li>Go to <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> and sign up free.</li>
+      <li>In the sidebar choose <strong>Compute (Workers)</strong>, then <strong>Create</strong>, then <strong>Start with Hello World</strong>. Name it <code>yt-relay</code> and deploy.</li>
+      <li>Click <strong>Edit code</strong>. Select everything in the editor, delete it, and paste in the contents of <code>worker.js</code> from this folder. Click <strong>Deploy</strong>.</li>
+      <li>Copy your worker address. It looks like <code>https://yt-relay.yourname.workers.dev</code>.</li>
+      <li>Paste it in the box below and save. It stays on this device.</li>
+    </ol>
+    <label class="fieldlabel" for="relay">Your relay address</label>
+    <div class="saverow">
+      <input type="url" id="relay" inputmode="url" autocomplete="off" autocapitalize="off"
+             spellcheck="false" placeholder="https://yt-relay.yourname.workers.dev">
+      <button class="btn ghost" id="saveRelay">Save</button>
+    </div>
+    <p class="saved" id="savedMsg">Saved.</p>
+    <p style="margin-top:16px">Without a relay the tool falls back to shared public relays. Those work sometimes and fail without warning, so set up your own before you rely on it for a session.</p>
+  </div>
+</details>
+
+<script>
+/* ------------------------------------------------------------------
+   CONFIG
+   Add or reorder fallback relays here. Each entry gets the target URL
+   appended, already encoded.
+------------------------------------------------------------------ */
+var FALLBACK_RELAYS = [
+  'https://api.allorigins.win/raw?url=',
+  'https://corsproxy.io/?url='
+];
+
+var $ = function(id){ return document.getElementById(id); };
+var state = { cues: [], title: '', videoId: '', tracks: [], duration: 0 };
+
+/* ---------- settings ---------- */
+function getRelay(){
+  try { return localStorage.getItem('ytRelay') || ''; } catch(e){ return ''; }
+}
+function setRelay(v){
+  try { localStorage.setItem('ytRelay', v); } catch(e){}
+}
+$('relay').value = getRelay();
+$('saveRelay').addEventListener('click', function(){
+  var v = $('relay').value.trim().replace(/\/+$/,'');
+  setRelay(v);
+  $('savedMsg').style.display = 'block';
+  setTimeout(function(){ $('savedMsg').style.display = 'none'; }, 2200);
+});
+
+/* ---------- segmented controls ---------- */
+function wireSeg(id, onChange){
+  var box = $(id);
+  box.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function(x){
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    onChange();
+  });
+}
+function segValue(id){
+  return $(id).querySelector('button[aria-pressed=true]').dataset.v;
+}
+wireSeg('segWindow', render);
+wireSeg('segClock', render);
+
+/* ---------- url / id parsing ---------- */
+function videoIdFrom(input){
+  var s = (input || '').trim();
+  if (!s) return null;
+  if (/^[\w-]{11}$/.test(s)) return s;
+  var m;
+  if ((m = s.match(/[?&]v=([\w-]{11})/))) return m[1];
+  if ((m = s.match(/youtu\.be\/([\w-]{11})/))) return m[1];
+  if ((m = s.match(/\/(?:shorts|embed|live|v)\/([\w-]{11})/))) return m[1];
+  if ((m = s.match(/([\w-]{11})/))) return m[1];
+  return null;
+}
+
+/* ---------- relay fetch ---------- */
+function relayList(){
+  var mine = getRelay();
+  var list = [];
+  if (mine) list.push(mine.replace(/\/+$/,'') + '/?url=');
+  return list.concat(FALLBACK_RELAYS);
+}
+function fetchVia(targetUrl){
+  var relays = relayList();
+  var i = 0;
+  function attempt(){
+    if (i >= relays.length) {
+      return Promise.reject(new Error('Every relay failed. Open the setup section below and add your own relay.'));
+    }
+    var prefix = relays[i++];
+    return fetch(prefix + encodeURIComponent(targetUrl), { cache: 'no-store' })
+      .then(function(r){
+        if (!r.ok) throw new Error('relay status ' + r.status);
+        return r.text();
+      })
+      .then(function(t){
+        if (!t || t.length < 200) throw new Error('relay returned nothing useful');
+        return t;
+      })
+      .catch(function(){ return attempt(); });
+  }
+  return attempt();
+}
+
+/* ---------- balanced JSON slice out of page HTML ---------- */
+function sliceJson(html, marker){
+  var at = html.indexOf(marker);
+  if (at === -1) return null;
+  var i = html.indexOf('{', at);
+  if (i === -1) return null;
+  var depth = 0, inStr = false, esc = false;
+  for (var j = i; j < html.length; j++){
+    var c = html[j];
+    if (inStr){
+      if (esc) esc = false;
+      else if (c === '\\') esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '{') depth++;
+    else if (c === '}'){
+      depth--;
+      if (depth === 0){
+        try { return JSON.parse(html.slice(i, j + 1)); } catch(e){ return null; }
+      }
+    }
+  }
+  return null;
+}
+
+/* ---------- caption track discovery ---------- */
+function findTracks(html){
+  var pr = sliceJson(html, 'ytInitialPlayerResponse') || sliceJson(html, '"playerResponse"');
+  var out = { title: '', tracks: [], reason: '' };
+  if (pr){
+    if (pr.videoDetails && pr.videoDetails.title) out.title = pr.videoDetails.title;
+    if (pr.videoDetails && pr.videoDetails.lengthSeconds) out.duration = +pr.videoDetails.lengthSeconds;
+    var cap = pr.captions && pr.captions.playerCaptionsTracklistRenderer;
+    if (cap && cap.captionTracks) out.tracks = cap.captionTracks;
+    var ps = pr.playabilityStatus;
+    if (!out.tracks.length && ps && ps.status && ps.status !== 'OK'){
+      out.reason = ps.reason || ps.status;
+    }
+  }
+  if (!out.tracks.length){
+    // fallback: pull the array directly if the player response did not parse
+    var m = html.match(/"captionTracks":(\[[\s\S]*?\}\])/);
+    if (m){ try { out.tracks = JSON.parse(m[1]); } catch(e){} }
+  }
+  if (!out.title){
+    var t = html.match(/<meta name="title" content="([^"]*)"/);
+    if (t) out.title = t[1];
+  }
+  return out;
+}
+
+function trackLabel(t){
+  var name = (t.name && (t.name.simpleText || (t.name.runs && t.name.runs.map(function(r){return r.text;}).join('')))) || t.languageCode || 'Track';
+  if (t.kind === 'asr' && !/auto/i.test(name)) name += ' (auto-generated)';
+  return name;
+}
+function rankTrack(t){
+  var lang = (t.languageCode || '').toLowerCase();
+  var s = 0;
+  if (lang.indexOf('en') === 0) s -= 10;
+  if (t.kind !== 'asr') s -= 5;
+  return s;
+}
+
+/* ---------- cue parsing ---------- */
+function parseJson3(txt){
+  var data;
+  try { data = JSON.parse(txt); } catch(e){ return null; }
+  if (!data || !data.events) return null;
+  var cues = [];
+  data.events.forEach(function(ev){
+    if (!ev.segs) return;
+    var text = ev.segs.map(function(s){ return s.utf8 || ''; }).join('');
+    text = text.replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    cues.push({ start: (ev.tStartMs || 0) / 1000, text: text });
+  });
+  return cues.length ? cues : null;
+}
+function unescapeOnce(s){
+  return s.replace(/&(amp|lt|gt|quot|apos|#39);/g, function(_, e){
+    return { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", '#39':"'" }[e];
+  });
+}
+function parseXml(txt){
+  var doc;
+  try { doc = new DOMParser().parseFromString(txt, 'text/xml'); } catch(e){ return null; }
+  var nodes = doc.getElementsByTagName('text');
+  if (!nodes.length) return null;
+  var cues = [];
+  for (var i = 0; i < nodes.length; i++){
+    var n = nodes[i];
+    // YouTube double-escapes this file, so decode a second time
+    var t = unescapeOnce(n.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    cues.push({ start: parseFloat(n.getAttribute('start') || '0'), text: t });
+  }
+  return cues.length ? cues : null;
+}
+function dedupe(cues){
+  var out = [];
+  cues.forEach(function(c){
+    var prev = out[out.length - 1];
+    if (prev && prev.text === c.text) return;
+    out.push(c);
+  });
+  return out;
+}
+
+/* ---------- formatting ---------- */
+function clock(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  var mode = segValue('segClock');
+  var useH = mode === 'hms' || (mode === 'auto' && (state.duration >= 3600 || h > 0));
+  var pad = function(n){ return n < 10 ? '0' + n : '' + n; };
+  return useH ? h + ':' + pad(m) + ':' + pad(s) : pad(m + h * 60) + ':' + pad(s);
+}
+function blocks(){
+  var win = +segValue('segWindow');
+  var group = win || 45;
+  var out = [], cur = null;
+  state.cues.forEach(function(c){
+    if (!cur || c.start - cur.start >= group){
+      cur = { start: c.start, parts: [] };
+      out.push(cur);
+    }
+    cur.parts.push(c.text);
+  });
+  return out.map(function(b){
+    return { start: b.start, text: b.parts.join(' ').replace(/\s+/g, ' ').trim() };
+  });
+}
+function plainText(){
+  var stamped = +segValue('segWindow') > 0;
+  var head = state.title + '\n' + 'https://www.youtube.com/watch?v=' + state.videoId + '\n\n';
+  var body = blocks().map(function(b){
+    return stamped ? '[' + clock(b.start) + '] ' + b.text : b.text;
+  }).join(stamped ? '\n\n' : '\n\n');
+  return head + body + '\n';
+}
+function esc(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function render(){
+  if (!state.cues.length) return;
+  var stamped = +segValue('segWindow') > 0;
+  var html = blocks().map(function(b){
+    var body = esc(b.text);
+    if (!stamped) return body;
+    var link = 'https://www.youtube.com/watch?v=' + state.videoId + '&t=' + Math.floor(b.start) + 's';
+    return '<a href="' + link + '" target="_blank" rel="noopener">[' + clock(b.start) + ']</a> ' + body;
+  }).join('\n\n');
+  $('out').innerHTML = html;
+
+  var words = state.cues.reduce(function(n, c){ return n + c.text.split(' ').length; }, 0);
+  var bits = [];
+  if (state.duration) bits.push(clock(state.duration) + ' long');
+  bits.push(words.toLocaleString() + ' words');
+  $('vmeta').textContent = bits.join('  ·  ');
+}
+
+/* ---------- status ---------- */
+function say(msg, isErr){
+  var el = $('status');
+  el.className = isErr ? 'err' : '';
+  el.innerHTML = msg;
+}
+function working(msg){
+  say('<span class="spin"></span>' + msg, false);
+}
+
+/* ---------- main ---------- */
+function loadTrack(track){
+  var url = track.baseUrl;
+  var j3 = url + (url.indexOf('?') === -1 ? '?' : '&') + 'fmt=json3';
+  working('Reading captions...');
+  return fetchVia(j3)
+    .then(function(txt){
+      var cues = parseJson3(txt) || parseXml(txt);
+      if (cues) return cues;
+      return fetchVia(url).then(function(x){ return parseXml(x) || parseJson3(x); });
+    })
+    .then(function(cues){
+      if (!cues || !cues.length) throw new Error('The caption file came back empty.');
+      state.cues = dedupe(cues);
+      $('result').style.display = 'block';
+      render();
+      say('');
+    });
+}
+
+function run(){
+  var id = videoIdFrom($('url').value);
+  if (!id){ say('That does not look like a YouTube link.', true); return; }
+
+  state = { cues: [], title: '', videoId: id, tracks: [], duration: 0 };
+  $('result').style.display = 'none';
+  $('tracksel').style.display = 'none';
+  $('go').disabled = true;
+  working('Looking up the video...');
+
+  fetchVia('https://www.youtube.com/watch?v=' + id + '&hl=en')
+    .then(function(html){
+      var found = findTracks(html);
+      state.title = found.title || ('YouTube ' + id);
+      state.duration = found.duration || 0;
+      $('vtitle').textContent = state.title;
+
+      if (!found.tracks.length){
+        if (found.reason) throw new Error('YouTube would not serve this video: ' + esc(found.reason));
+        throw new Error('This video has no captions available.');
+      }
+
+      state.tracks = found.tracks.slice().sort(function(a, b){ return rankTrack(a) - rankTrack(b); });
+
+      if (state.tracks.length > 1){
+        var sel = $('tracks');
+        sel.innerHTML = state.tracks.map(function(t, i){
+          return '<option value="' + i + '">' + esc(trackLabel(t)) + '</option>';
+        }).join('');
+        $('tracksel').style.display = 'block';
+      }
+      return loadTrack(state.tracks[0]);
+    })
+    .catch(function(err){
+      say(err.message || 'Something went wrong.', true);
+    })
+    .then(function(){ $('go').disabled = false; });
+}
+
+$('go').addEventListener('click', run);
+$('url').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); run(); }
+});
+$('tracks').addEventListener('change', function(){
+  $('go').disabled = true;
+  loadTrack(state.tracks[+this.value])
+    .catch(function(err){ say(err.message, true); })
+    .then(function(){ $('go').disabled = false; });
+});
+
+/* ---------- copy / download ---------- */
+$('copy').addEventListener('click', function(){
+  var txt = plainText(), btn = this, label = btn.lastChild;
+  function done(){
+    var old = label.textContent;
+    label.textContent = ' Copied';
+    setTimeout(function(){ label.textContent = old; }, 1600);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, fallback);
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e){}
+    document.body.removeChild(ta);
+  }
+});
+
+$('dl').addEventListener('click', function(){
+  var name = (state.title || 'transcript')
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 90) || 'transcript';
+  var blob = new Blob([plainText()], { type: 'text/plain;charset=utf-8' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name + '.txt';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+});
+
+/* ---------- deep link: ?v=ID or ?url=... runs on open ---------- */
+(function(){
+  var q = new URLSearchParams(location.search);
+  var seed = q.get('v') || q.get('url') || q.get('link');
+  if (seed){ $('url').value = seed; run(); }
+  else if (!getRelay()) $('setup').open = true;
+})();
+</script>
+</body>
+</html>
